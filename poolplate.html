@@ -1,0 +1,331 @@
+<title>PoolPlate</title>
+<meta name="claude:search" content="PoolPlate is a working prototype web app for college hostels: students join or start a shared food order batch, the delivery fee is split across everyone in the pool, and DineCash and student discount apply at checkout. It simulates Swiggy MCP calls for restaurant search, menus, cart, order and tracking. Orange and ink design, works on phones. Similar to group ordering or order pooling apps.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: single column app shell, sticky action bar, MCP drawer at the bottom */
+:root{
+  --bg:#FBF8F5; --surface:#FFFFFF; --fg:#241A14; --muted:#74655C; --line:#E9DFD6;
+  --accent:#FF5200; --accent-ink:#FFFFFF; --good:#117A4D; --good-bg:#E3F4EA; --warn-bg:#FFEBDD;
+  --f-display:'Space Grotesk',system-ui,sans-serif; --f-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17110D; --surface:#241A14; --fg:#F6EDE6; --muted:#B3A298; --line:#3A2C23;
+  --accent:#FF6A26; --accent-ink:#1A0E07; --good:#4FD18D; --good-bg:#12301F; --warn-bg:#3A2113; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17110D; --surface:#241A14; --fg:#F6EDE6; --muted:#B3A298; --line:#3A2C23;
+  --accent:#FF6A26; --accent-ink:#1A0E07; --good:#4FD18D; --good-bg:#12301F; --warn-bg:#3A2113; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body);margin:0}
+.wrap{max-width:640px;margin:0 auto;padding-block:16px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.15}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:1.4rem;letter-spacing:-.02em}
+.brand b{color:var(--accent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:500}
+.chip.cash{background:var(--warn-bg);border-color:transparent}
+.lede{color:var(--muted);margin:4px 0 16px;max-width:60ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.row>*{min-width:0}
+.muted{color:var(--muted);font-size:.85rem}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent)}
+.timer.closed{color:var(--muted)}
+.meter{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+.meter.ok i{background:var(--good)}
+.pill{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--good-bg);color:var(--good)}
+.pill.veg::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.btn.sm{padding:6px 12px;font-size:.85rem}
+.btn.full{width:100%}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-weight:700}
+.qty span{min-width:1.2em;text-align:center;font-variant-numeric:tabular-nums}
+.bar{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 28%)}
+.lines .row{padding:6px 0;border-bottom:1px dashed var(--line)}
+.lines .row:last-child{border:0}
+.tot{font-family:var(--f-display);font-size:1.2rem;font-weight:700}
+.saves{background:var(--good-bg);color:var(--good);border-radius:10px;padding:8px 12px;font-weight:600;font-size:.9rem;margin-top:8px}
+label.f{display:block;font-size:.8rem;font-weight:600;margin:10px 0 4px}
+select,input[type=range]{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.steps{list-style:none;padding:0;margin:12px 0;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:center;color:var(--muted)}
+.steps li i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.done{color:var(--fg)}
+.steps li.done i{background:var(--good);border-color:var(--good)}
+.steps li.now{color:var(--fg);font-weight:600}
+.steps li.now i{border-color:var(--accent);background:var(--accent);animation:p 1s infinite}
+@keyframes p{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.steps li.now i{animation:none}}
+.otp{font-family:var(--f-display);font-size:2rem;letter-spacing:.3em;font-weight:700}
+details.mcp{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+details.mcp summary{cursor:pointer;font-weight:600}
+.log{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;max-height:220px;overflow:auto}
+.log div{padding:2px 0;word-break:break-word}
+.log b{color:var(--accent)}
+nav.tabs{display:flex;gap:8px;margin-bottom:12px}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brand">Pool<b>Plate</b></div>
+    <div class="chips">
+      <span class="chip" id="chipCampus">Hostel block C</span>
+      <span class="chip cash" id="chipCash">DineCash ₹200</span>
+    </div>
+  </div>
+
+  <section id="v-list">
+    <h2>Orders closing near you</h2>
+    <p class="lede">Join a batch headed to your hostel gate. One rider, one delivery fee, split between everyone. The more people join, the less each pays.</p>
+    <div id="batches"></div>
+    <div class="card">
+      <h3>Start a batch</h3>
+      <label class="f" for="nbR">Restaurant</label><select id="nbR"></select>
+      <label class="f" for="nbT">Closes in <span id="nbTv">10</span> min</label>
+      <input type="range" id="nbT" min="5" max="30" step="5" value="10">
+      <button class="btn full" id="nbGo" style="margin-top:12px">Open batch for Hostel block C</button>
+    </div>
+  </section>
+
+  <section id="v-menu" hidden>
+    <button class="btn ghost sm" id="back1">← All batches</button>
+    <div class="card" style="margin-top:12px">
+      <div class="row"><h2 id="mName"></h2><span class="timer" id="mTimer"></span></div>
+      <div class="muted" id="mMeta"></div>
+      <div class="meter" id="mMeter"><i></i></div>
+      <div class="muted" id="mFee"></div>
+    </div>
+    <div id="menuItems"></div>
+    <div class="bar"><button class="btn full" id="toCheckout" disabled>Review order</button></div>
+  </section>
+
+  <section id="v-co" hidden>
+    <button class="btn ghost sm" id="back2">← Back to menu</button>
+    <h2 style="margin:12px 0">Your share</h2>
+    <div class="card lines" id="coLines"></div>
+    <div class="card">
+      <label class="row" style="cursor:pointer"><span><b>Use DineCash</b><br><span class="muted" id="cashNote"></span></span><input type="checkbox" id="useCash" checked style="width:20px;height:20px"></label>
+    </div>
+    <div class="card"><div class="row"><span>You pay</span><span class="tot" id="coTotal"></span></div><div class="saves" id="coSaves"></div></div>
+    <button class="btn full" id="pay">Pay and join batch</button>
+  </section>
+
+  <section id="v-track" hidden>
+    <h2>Order placed</h2>
+    <p class="lede" id="tSub"></p>
+    <div class="card"><ul class="steps" id="steps"></ul></div>
+    <div class="card" id="otpCard" hidden>
+      <div class="muted">Show this code at your hostel gate</div>
+      <div class="otp" id="otp"></div>
+    </div>
+    <button class="btn ghost full" id="again">Back to batches</button>
+  </section>
+
+  <details class="mcp">
+    <summary>Swiggy MCP calls <span class="muted">(simulated in this prototype)</span></summary>
+    <div class="log" id="log" aria-live="polite"></div>
+  </details>
+</div>
+
+<script>
+(function(){
+  var R=[
+    {id:'r1',name:'Biryani Blues',cuisine:'Biryani, Kebabs',eta:28,menu:[
+      {id:'a1',name:'Chicken Dum Biryani',price:219,veg:0},{id:'a2',name:'Paneer Tikka Biryani',price:189,veg:1},{id:'a3',name:'Mirchi Ka Salan',price:49,veg:1},{id:'a4',name:'Gulab Jamun (2)',price:59,veg:1}]},
+    {id:'r2',name:'Rolls Junction',cuisine:'Rolls, Wraps',eta:22,menu:[
+      {id:'b1',name:'Egg Chicken Roll',price:129,veg:0},{id:'b2',name:'Paneer Kathi Roll',price:119,veg:1},{id:'b3',name:'Peri Peri Fries',price:89,veg:1},{id:'b4',name:'Cold Coffee',price:79,veg:1}]},
+    {id:'r3',name:'South Tiffin Co',cuisine:'Dosa, Idli, Meals',eta:25,menu:[
+      {id:'c1',name:'Masala Dosa',price:99,veg:1},{id:'c2',name:'Ghee Podi Idli',price:89,veg:1},{id:'c3',name:'Curd Rice Bowl',price:79,veg:1},{id:'c4',name:'Filter Coffee',price:39,veg:1}]},
+    {id:'r4',name:'Wok Express',cuisine:'Noodles, Rice bowls',eta:30,menu:[
+      {id:'d1',name:'Chicken Hakka Noodles',price:159,veg:0},{id:'d2',name:'Veg Schezwan Rice',price:139,veg:1},{id:'d3',name:'Chilli Paneer',price:169,veg:1},{id:'d4',name:'Spring Rolls (4)',price:109,veg:1}]}
+  ];
+  var FEE=45, FREE_AT=500, DISC=0.10, DISC_CAP=60, CASH_CAP=50, DINECASH=200, CAMPUS='Hostel block C';
+  var NAMES=['Aarav','Meera','Kabir','Isha','Rohan','Tanvi','Dev','Sana'];
+  var $=function(s){return document.querySelector(s)};
+  var money=function(n){return '₹'+Math.round(n)};
+  var rest=function(id){return R.filter(function(r){return r.id===id})[0]};
+  var itemOf=function(r,id){return r.menu.filter(function(m){return m.id===id})[0]};
+  var uid=100;
+
+  function member(name,r,n){var items={};for(var i=0;i<n;i++){var m=r.menu[Math.floor(Math.random()*r.menu.length)];items[m.id]=(items[m.id]||0)+1}return {name:name,items:items}}
+  var batches=[
+    {id:1,rid:'r1',left:412,members:[member('Aarav',R[0],2),member('Meera',R[0],1),member('Kabir',R[0],2)]},
+    {id:2,rid:'r2',left:196,members:[member('Isha',R[1],2),member('Rohan',R[1],2)]},
+    {id:3,rid:'r3',left:655,members:[member('Tanvi',R[2],2)]}
+  ];
+  var cur=null, mine={}, cash=DINECASH, timers={};
+
+  /* ---- Simulated Swiggy MCP adapter. Each tool maps to a real MCP tool call in production. ---- */
+  var logEl=$('#log');
+  function logCall(tool,args,out){
+    var d=document.createElement('div');
+    d.innerHTML='<b>'+tool+'</b>('+args+') → '+out;
+    logEl.insertBefore(d,logEl.firstChild);
+  }
+  var mcp={
+    search_restaurants:function(area){logCall('search_restaurants','area="'+area+'", filter="student_rewards"',R.length+' restaurants');return R},
+    get_menu:function(rid){var r=rest(rid);logCall('get_menu','restaurant="'+r.name+'"',r.menu.length+' items');return r.menu},
+    update_cart:function(rid,total){logCall('update_cart','restaurant="'+rest(rid).name+'", pooled_subtotal='+total,'cart synced');},
+    place_order:function(b,amt){var id='SW'+(Math.floor(Math.random()*9e5)+1e5);logCall('place_order','batch='+b.id+', members='+b.members.length+', pay='+amt,'order_id='+id);return id},
+    track_order:function(id,stage){logCall('track_order','order_id='+id,stage)}
+  };
+
+  /* ---- helpers ---- */
+  function sub(m){var r=rest(cur?cur.rid:0);return 0}
+  function memberSub(r,items){var s=0;for(var k in items){s+=itemOf(r,k).price*items[k]}return s}
+  function poolSub(b){var r=rest(b.rid);return b.members.reduce(function(s,m){return s+memberSub(r,m.items)},0)}
+  function feeTotal(b,extra){return poolSub(b)+extra>=FREE_AT?0:FEE}
+  function fmt(s){if(s<=0)return 'Closed';var m=Math.floor(s/60),x=s%60;return m+':'+(x<10?'0':'')+x}
+  function mineSub(){return memberSub(rest(cur.rid),mine)}
+  function mineCount(){var n=0;for(var k in mine)n+=mine[k];return n}
+
+  /* ---- list view ---- */
+  function renderList(){
+    var h='';
+    batches.forEach(function(b){
+      var r=rest(b.rid),ps=poolSub(b),open=b.left>0,pct=Math.min(100,ps/FREE_AT*100),free=ps>=FREE_AT;
+      var share=free?0:FEE/Math.max(1,b.members.length+1);
+      h+='<div class="card"><div class="row"><h3>'+r.name+'</h3><span class="timer'+(open?'':' closed')+'" data-t="'+b.id+'">'+fmt(b.left)+'</span></div>'+
+        '<div class="muted">'+r.cuisine+' · to '+CAMPUS+' gate · '+b.members.length+' joined</div>'+
+        '<div class="meter'+(free?' ok':'')+'"><i style="width:'+pct+'%"></i></div>'+
+        '<div class="muted">'+(free?'Free delivery unlocked':money(FREE_AT-ps)+' more unlocks free delivery')+'</div>'+
+        '<div class="row" style="margin-top:10px"><span class="pill">Your delivery share ~'+money(share)+'</span>'+
+        '<button class="btn sm" data-join="'+b.id+'"'+(open?'':' disabled')+'>Join</button></div></div>';
+    });
+    $('#batches').innerHTML=h||'<p class="muted">No open batches. Start one below.</p>';
+  }
+  $('#batches').addEventListener('click',function(e){
+    var id=e.target.getAttribute('data-join');if(!id)return;
+    cur=batches.filter(function(b){return b.id==id})[0];mine={};openMenu();
+  });
+
+  /* ---- menu view ---- */
+  function show(v){['list','menu','co','track'].forEach(function(x){$('#v-'+x).hidden=x!==v});window.scrollTo(0,0)}
+  function openMenu(){
+    var r=rest(cur.rid);
+    $('#mName').textContent=r.name;
+    mcp.get_menu(r.id);
+    var h='';
+    r.menu.forEach(function(m){
+      h+='<div class="card row"><div><div><b>'+m.name+'</b></div><div class="muted">'+money(m.price)+(m.veg?' · <span class="pill veg">Veg</span>':'')+'</div></div>'+
+      '<div class="qty"><button data-d="-1" data-i="'+m.id+'" aria-label="Remove '+m.name+'">−</button><span id="q-'+m.id+'">'+(mine[m.id]||0)+'</span><button data-d="1" data-i="'+m.id+'" aria-label="Add '+m.name+'">+</button></div></div>';
+    });
+    $('#menuItems').innerHTML=h;paintMenu();show('menu');
+  }
+  function paintMenu(){
+    if(!cur)return;
+    var ps=poolSub(cur)+mineSub(),n=cur.members.length+1,free=ps>=FREE_AT;
+    $('#mMeta').textContent=cur.members.length+' joined, you make '+n+' · '+CAMPUS+' gate · about '+rest(cur.rid).eta+' min after close';
+    $('#mMeter').className='meter'+(free?' ok':'');
+    $('#mMeter').firstChild.style.width=Math.min(100,ps/FREE_AT*100)+'%';
+    $('#mFee').textContent=free?'Pooled order '+money(ps)+'. Free delivery unlocked.':'Pooled order '+money(ps)+'. '+money(FREE_AT-ps)+' more unlocks free delivery. Fee '+money(FEE)+' split '+n+' ways = '+money(FEE/n)+' each.';
+    var c=mineCount();$('#toCheckout').disabled=c===0||cur.left<=0;
+    $('#toCheckout').textContent=c?'Review order · '+c+' item'+(c>1?'s':'')+' · '+money(mineSub()):'Add items to continue';
+    mcp.update_cart&&0;
+  }
+  $('#menuItems').addEventListener('click',function(e){
+    var i=e.target.getAttribute('data-i');if(!i)return;
+    var d=+e.target.getAttribute('data-d');mine[i]=Math.max(0,(mine[i]||0)+d);if(!mine[i])delete mine[i];
+    $('#q-'+i).textContent=mine[i]||0;paintMenu();
+    mcp.update_cart(cur.rid,poolSub(cur)+mineSub());
+  });
+  $('#back1').onclick=function(){cur=null;show('list');renderList()};
+  $('#toCheckout').onclick=openCheckout;
+  $('#back2').onclick=function(){show('menu')};
+
+  /* ---- checkout ---- */
+  function calc(){
+    var r=rest(cur.rid),s=mineSub(),n=cur.members.length+1,ps=poolSub(cur)+s;
+    var disc=Math.min(DISC_CAP,s*DISC),fee=ps>=FREE_AT?0:FEE/n,solo=s>=FREE_AT?0:FEE;
+    var cashUse=$('#useCash').checked?Math.min(CASH_CAP,cash,s-disc+fee):0;
+    var total=s-disc+fee-cashUse;
+    return {r:r,s:s,n:n,disc:disc,fee:fee,solo:solo,cashUse:cashUse,total:total,saved:disc+(solo-fee)+cashUse};
+  }
+  function openCheckout(){paintCheckout();show('co')}
+  function paintCheckout(){
+    var c=calc(),h='';
+    for(var k in mine){h+='<div class="row"><span>'+mine[k]+' × '+itemOf(c.r,k).name+'</span><span>'+money(itemOf(c.r,k).price*mine[k])+'</span></div>'}
+    h+='<div class="row"><span>Item total</span><span>'+money(c.s)+'</span></div>';
+    h+='<div class="row"><span>Student Rewards, 10% off</span><span>−'+money(c.disc)+'</span></div>';
+    h+='<div class="row"><span>Delivery, your share of '+c.n+'</span><span>'+(c.fee?money(c.fee):'Free')+'</span></div>';
+    if(c.cashUse)h+='<div class="row"><span>DineCash</span><span>−'+money(c.cashUse)+'</span></div>';
+    $('#coLines').innerHTML=h;
+    $('#cashNote').textContent='Balance '+money(cash)+'. Up to '+money(CASH_CAP)+' per order.';
+    $('#coTotal').textContent=money(c.total);
+    $('#coSaves').textContent='You save '+money(c.saved)+' compared with ordering alone';
+  }
+  $('#useCash').onchange=paintCheckout;
+
+  $('#pay').onclick=function(){
+    var c=calc(),b=cur;
+    b.members.push({name:'You',items:JSON.parse(JSON.stringify(mine))});
+    cash-=c.cashUse;paintCash();
+    var oid=mcp.place_order(b,Math.round(c.total));
+    startTrack(b,oid,c);
+  };
+  function paintCash(){$('#chipCash').textContent='DineCash '+money(cash)}
+
+  /* ---- tracking ---- */
+  var stages=['Order confirmed','Restaurant preparing','Rider picked up the pooled order','Rider at '+CAMPUS+' gate'];
+  var tTimer=null;
+  function startTrack(b,oid,c){
+    $('#tSub').textContent='Order '+oid+' · '+b.members.length+' students in this batch · you paid '+money(c.total);
+    var i=0;$('#otpCard').hidden=true;
+    function paint(){
+      var h='';stages.forEach(function(s,k){h+='<li class="'+(k<i?'done':k===i?'now':'')+'"><i></i>'+s+'</li>'});
+      if(i>=stages.length)h=h.replace(/now/g,'done');
+      $('#steps').innerHTML=h;
+    }
+    paint();show('track');
+    clearInterval(tTimer);
+    tTimer=setInterval(function(){
+      i++;
+      if(i<stages.length){mcp.track_order(oid,stages[i]);paint()}
+      else{clearInterval(tTimer);i=stages.length-1;paint();
+        $('#steps').lastChild.className='done';
+        $('#otp').textContent=String(Math.floor(Math.random()*9000)+1000);$('#otpCard').hidden=false;
+        mcp.track_order(oid,'delivered_to_gate')}
+    },3000);
+  }
+  $('#again').onclick=function(){clearInterval(tTimer);cur=null;mine={};show('list');renderList()};
+
+  /* ---- start a batch ---- */
+  R.forEach(function(r){var o=document.createElement('option');o.value=r.id;o.textContent=r.name+' · '+r.cuisine;$('#nbR').appendChild(o)});
+  $('#nbT').oninput=function(){$('#nbTv').textContent=this.value};
+  $('#nbGo').onclick=function(){
+    var b={id:++uid,rid:$('#nbR').value,left:$('#nbT').value*60,members:[]};
+    batches.unshift(b);cur=b;mine={};renderList();openMenu();
+  };
+
+  /* ---- clock and simulated classmates ---- */
+  setInterval(function(){
+    batches.forEach(function(b){if(b.left>0)b.left--});
+    document.querySelectorAll('[data-t]').forEach(function(el){
+      var b=batches.filter(function(x){return x.id==el.getAttribute('data-t')})[0];
+      if(b){el.textContent=fmt(b.left);el.className='timer'+(b.left>0?'':' closed')}
+    });
+    if(cur&&!$('#v-menu').hidden){$('#mTimer').textContent=fmt(cur.left);$('#mTimer').className='timer'+(cur.left>0?'':' closed')}
+  },1000);
+  setInterval(function(){
+    var open=batches.filter(function(b){return b.left>30&&b.members.length<8});
+    if(!open.length)return;
+    var b=open[Math.floor(Math.random()*open.length)],r=rest(b.rid);
+    b.members.push(member(NAMES[Math.floor(Math.random()*NAMES.length)],r,1+Math.floor(Math.random()*2)));
+    if(!$('#v-list').hidden)renderList();
+    if(cur===b&&!$('#v-menu').hidden)paintMenu();
+    if(cur===b&&!$('#v-co').hidden)paintCheckout();
+  },8000);
+
+  mcp.search_restaurants(CAMPUS);
+  renderList();
+})();
+</script>
